@@ -1,0 +1,20 @@
+ImageView 1.2.0 - Windows x64 portable image viewer
+
+1. Extract the entire ZIP into a writable local folder.
+2. Double-click ImageView.exe. No Python/.NET installation is required.
+3. Click Open or drag images into the window. The initial view is minimal.
+4. Click Advanced Tools (Ctrl+T) for analysis/editing; Tab collapses panels.
+5. The More (...) menu offers default-app registration, then Windows Settings.
+   Windows requires your explicit selection; existing defaults are not forced.
+6. Read the Chinese guide: USER_GUIDE.zh-CN.md. F1 opens help inside the app.
+
+Supported target: Windows 10 / Windows 11, x64.
+First run may take several seconds to unpack the bundled runtime into your
+user temp directory. The app does not require administrator access or internet.
+
+This is an unsigned local build. Windows SmartScreen may show a publisher
+warning. Verify the SHA256 hash and source before choosing to run it. Do not
+disable system security protections globally.
+
+High-bit TIFF/PNG data stays high precision during pixel inspection and edits.
+JPEG/BMP export is 8-bit. Annotations are flattened when exported.

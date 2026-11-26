@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+.agent-artifacts/
+release/
+.vs/
+*.user
