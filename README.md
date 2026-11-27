@@ -4,6 +4,16 @@ Windows 原生图片查看与像素分析工具。中文深色界面，所有处
 
 ## 直接使用
 
+### 安装版（新增）
+
+- 双击 **[ImageView-1.2.0-win-x64-Setup.exe](release/installer/ImageView-1.2.0-win-x64-Setup.exe)**，按中文向导安装。
+- 默认安装到 `%LOCALAPPDATA%\Programs\ImageView`，可选择其他可写的专用目录。
+- 默认创建桌面快捷方式、开始菜单入口，并提供系统“应用和功能”卸载入口。
+- 仅为当前用户安装，无需管理员权限；内置运行时，目标电脑不需要配置环境。
+- 不更改默认看图关联，不覆盖现有便携版。详见 [安装说明](docs/INSTALLATION.zh-CN.txt)。
+
+### 便携版（原样保留）
+
 - 打开 [release/ImageView-1.2.0-win-x64/](release/ImageView-1.2.0-win-x64/)，运行 **ImageView.exe**。
 - 分发文件：[ImageView-1.2.0-win-x64.zip](release/ImageView-1.2.0-win-x64.zip)。
 - Windows 10/11 x64；内置运行时，使用电脑无需安装 Python/.NET。
@@ -45,6 +55,21 @@ Windows 原生图片查看与像素分析工具。中文深色界面，所有处
  powershell -NoProfile -File scripts/package.ps1 -VerifyUI
 ```
 
+### 安装版独立打包
+
+双击 **[一键打包安装版.bat](一键打包安装版.bat)**，读取现有对应版本便携文件，额外输出 `release/installer/*-Setup.exe`、SHA256 和构建来源记录，**不重编译、不覆盖便携版**。仅复制固定交付清单，不会把便携目录中的用户图片或日志装入安装包。
+
+首次需要联网获取固定版本 Inno Setup 编译器与中文语言资源到 `.agent-artifacts/`，校验下载哈希和编译器签名；不安装全局工具。后续可复用已校验缓存。普通安装包封装只要求 Windows PowerShell 5.1+、curl 和已有便携版；隔离验证会启动实际程序，需要 Windows 桌面环境。
+
+```powershell
+# 独立生成安装包
+powershell -NoProfile -File scripts/package-installer.ps1
+# 同时验证隔离安装、快捷方式、重装、启动、卸载及便携版保护
+powershell -NoProfile -File scripts/package-installer.ps1 -VerifyInstaller
+```
+
+`-VerifyInstaller` 编译专门测试配置，安装位置和快捷方式均重定向到 `.agent-artifacts/`，关闭真实卸载注册；不会把软件正式安装到本机。完整发行配置仍需在目标电脑验收真实桌面/开始菜单及系统卸载项。当前编译器启动信息显示 `Non-commercial use only`；商业发行前应核对 Inno Setup 的最新商业使用授权要求，不能仅凭构建通过推断授权完备。
+
 临时数据和截图在 `.agent-artifacts/`；构建中间产物在各项目 bin/obj。发布目录不需要源码或测试文件。
 
 ## 结构
@@ -53,7 +78,9 @@ Windows 原生图片查看与像素分析工具。中文深色界面，所有处
 src/ImageView.Core/       WIC 解码/编码、原始像素、图像运算与剖面
 src/ImageView.App/        WPF 窗口、画布、标注、编辑历史、交互曲线
  tests/ImageView.Core.Tests/  无外部测试框架的正式核心测试
- scripts/package.ps1     构建、测试、自包含发布、压缩与哈希
+ scripts/package.ps1     便携版构建、测试、自包含发布、压缩与哈希
+ scripts/package-installer.ps1  独立安装版封装、来源校验与可选隔离验收
+ installer/ImageView.iss  中文/英文当前用户安装向导配置
  docs/                   中文用户指南和启动说明
  release/                便携目录与 ZIP
 ```

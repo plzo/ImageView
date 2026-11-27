@@ -66,6 +66,17 @@ Check (Test-Path $canary) 'Uninstaller preserves user-owned files'
 foreach ($name in @('Desktop/ImageView.lnk','StartMenu/ImageView.lnk','StartMenu/Uninstall ImageView.lnk')) {
     Check (-not (Test-Path (Join-Path $TestRoot "shortcuts/$name"))) "Uninstaller removes its own shortcut: $name"
 }
+# A portable directory without our marker must never be overwritten.
+$portableCanary = Join-Path $TestRoot 'portable-canary'
+New-Item -ItemType Directory -Path $portableCanary | Out-Null
+$portableExe = Join-Path $portableCanary 'ImageView.exe'
+[IO.File]::WriteAllText($portableExe, 'Existing portable file: do not overwrite.')
+$canaryHash = (Get-FileHash -LiteralPath $portableExe -Algorithm SHA256).Hash
+$rejected = Start-Process -FilePath $SetupPath -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="' + $portableCanary + '"'),('/LOG="' + (Join-Path $TestRoot 'portable-rejection.log') + '"')) -PassThru
+if (-not $rejected.WaitForExit(120000)) { throw 'Portable conflict check did not finish.' }
+Check ($rejected.ExitCode -ne 0) 'Installer rejects an existing portable directory'
+Check ((Get-FileHash -LiteralPath $portableExe -Algorithm SHA256).Hash -eq $canaryHash) 'Rejected installation leaves the portable executable unchanged'
+Check (-not (Test-Path (Join-Path $portableCanary '.imageview-install-id'))) 'Rejected installation does not claim ownership of portable files'
 Check ((Snapshot $globalDesktop) -eq $desktopBefore) 'Real desktop shortcut is unchanged'
 Check ((Snapshot $globalStart) -eq $startBefore) 'Real Start Menu shortcut is unchanged'
 $registryAfter = if (Test-Path $uninstallKey) { (Get-ItemProperty $uninstallKey | Out-String) } else { '<absent>' }

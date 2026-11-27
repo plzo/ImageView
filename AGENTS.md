@@ -38,6 +38,15 @@
 - Windows PowerShell 5.1 对无 BOM UTF-8 脚本的非 ASCII 字符不可靠，打包脚本保持 ASCII 字面量，中文说明文件按原字节复制。
 - 使用程序无需安装 .NET；构建电脑需要 SDK。自包含 EXE 首次运行解压到用户临时目录。未签名，可能有 SmartScreen 提示。
 
+## 安装版与便携版并存
+- 用户要求当前1.2.0便携版原样保留；新增安装版不得重编译、覆盖或混入用户图片/日志。`scripts/package-installer.ps1`读取与项目版本一致的既有便携目录，只复制固定交付清单，前后校验这些文件及ZIP哈希，输出到`release/installer/`。
+- 独立入口为根`一键打包安装版.bat`；原`一键打包.bat`继续生成便携版，二者职责不可混淆。
+- `installer/ImageView.iss`使用Inno Setup，固定AppId `{62320920-1AF3-45F0-B5C8-713D0D1C95EB}`供重装/后续升级识别。默认当前用户`%LOCALAPPDATA%\Programs\ImageView`、`PrivilegesRequired=lowest`，创建可取消的默认桌面快捷方式、开始菜单与卸载入口，不自动注册默认图像关联，不强退运行中的应用。
+- 安装目录必须为专用位置；存在ImageView.exe却没有本安装器`.imageview-install-id`标记时拒绝覆盖，保护便携版。卸载仅依Inno日志清理安装文件和快捷方式，不使用递归清空目录，保留用户自行存入文件。
+- `package-installer.ps1`自动下载固定Tools.InnoSetup 6.7.3包及固定提交的中文语言资源，校验SHA256与上游编译器签名。下载/解压各用新的临时目录，脚本从项目根运行，不向系统安装编译工具；全部临时内容在`.agent-artifacts`。
+- `-VerifyInstaller`编译隔离配置：安装路径和快捷方式重定向到项目临时目录，`CreateUninstallRegKey=no`；`scripts/verify-installer.ps1`检查安装、字节一致、快捷方式、重装、启动、卸载、用户文件保留及拒绝覆盖便携目录。不要把隔离通过说成真实系统安装/卸载注册已验收；真实安装需用户明确授权。
+- 用户说明`docs/INSTALLATION.zh-CN.txt`；安装构建日志/测试数据不写入长期说明。商用分发前核对当前Inno许可/授权与代码签名要求。
+
 ## 已确认边界与验证要求
 - 开发机 WIC 实测 Gray16/RGB48/RGBA64 的 TIFF/PNG 逐采样精确重读；支持原生 Gray32Float/RGBA128Float TIFF 读取。本机浮点 TIFF 编码会降到16位，核心检测后拒绝，不可声称浮点无损保存可用。
 - 原生 RGB96Float、Gray64Float、BGR565、CMYK/未知格式不保证支持；拒绝未知高位格式，禁止用转8位来掩盖。

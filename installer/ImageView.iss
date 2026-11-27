@@ -28,6 +28,7 @@ DefaultDirName={localappdata}\Programs\ImageView
 UsePreviousAppDir=yes
 OutputBaseFilename=ImageView-{#AppVersion}-win-x64-Setup
 #else
+; Compile-time isolated profile only. Runtime /DIR cannot redirect these test shortcuts.
 DefaultDirName={#ValidationRoot}\app
 UsePreviousAppDir=no
 CreateUninstallRegKey=no
