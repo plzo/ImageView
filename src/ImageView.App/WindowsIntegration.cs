@@ -28,6 +28,25 @@ public static class WindowsIntegration
         ".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".gif", ".ico", ".wdp", ".jxr"
     });
 
+    /// <summary>Read-only diagnosis of an ImageView registration left at an older EXE path.</summary>
+    public static string? FindStaleOpenCommand(string executablePath)
+    {
+        foreach (var progId in new[] { ProgId, @"Applications\ImageView.exe" })
+        {
+            using var key = Registry.ClassesRoot.OpenSubKey(progId + @"\shell\open\command");
+            if (key?.GetValue("") is string command && IsDifferentExecutable(command, executablePath)) return command;
+        }
+        return null;
+    }
+
+    internal static bool IsDifferentExecutable(string command, string executablePath)
+    {
+        var text = command.Trim();
+        if (!text.StartsWith('"')) return !text.StartsWith(executablePath + " ", StringComparison.OrdinalIgnoreCase);
+        int end = text.IndexOf('"', 1);
+        return end <= 1 || !string.Equals(text[1..end], Path.GetFullPath(executablePath), StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// 将调用方传入的 Environment.ProcessPath 注册为候选看图程序，不设为默认程序。
     /// 路径必须是存在的、未加引号的绝对 .exe 路径；注册表错误交由调用方显示。

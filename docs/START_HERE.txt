@@ -1,4 +1,4 @@
-ImageView 1.2.0 - Windows x64 portable image viewer
+ImageView 1.2.1 - Windows x64 portable image viewer
 
 1. Extract the entire ZIP into a writable local folder.
 2. Double-click ImageView.exe. No Python/.NET installation is required.

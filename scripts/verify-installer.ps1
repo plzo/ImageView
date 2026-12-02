@@ -72,7 +72,7 @@ New-Item -ItemType Directory -Path $portableCanary | Out-Null
 $portableExe = Join-Path $portableCanary 'ImageView.exe'
 [IO.File]::WriteAllText($portableExe, 'Existing portable file: do not overwrite.')
 $canaryHash = (Get-FileHash -LiteralPath $portableExe -Algorithm SHA256).Hash
-$rejected = Start-Process -FilePath $SetupPath -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="' + $portableCanary + '"'),('/LOG="' + (Join-Path $TestRoot 'portable-rejection.log') + '"')) -PassThru
+$rejected = Start-Process -FilePath $SetupPath -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/LANG=chinesesimplified',('/DIR="' + $portableCanary + '"'),('/LOG="' + (Join-Path $TestRoot 'portable-rejection.log') + '"')) -PassThru
 if (-not $rejected.WaitForExit(120000)) { throw 'Portable conflict check did not finish.' }
 Check ($rejected.ExitCode -ne 0) 'Installer rejects an existing portable directory'
 Check ((Get-FileHash -LiteralPath $portableExe -Algorithm SHA256).Hash -eq $canaryHash) 'Rejected installation leaves the portable executable unchanged'

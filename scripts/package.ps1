@@ -16,10 +16,13 @@ try {
     $sdks = & dotnet --list-sdks
     if (-not ($sdks | Where-Object { $_ -match '^(9|[1-9][0-9])\.' })) { throw '.NET SDK 9 or newer is required on the BUILD computer.' }
     $artifact = Join-Path $root '.agent-artifacts'
-    $release = Join-Path $root 'release'
+    $release = Join-Path $root 'local-only/release'
+    [xml]$project = Get-Content -LiteralPath (Join-Path $root 'src/ImageView.App/ImageView.App.csproj')
+    $version = [string]$project.Project.PropertyGroup.Version
+    if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid application version.' }
     $stage = Join-Path $artifact ('package-' + [guid]::NewGuid().ToString('N'))
     $publish = Join-Path $stage 'publish'
-    $portable = Join-Path $stage 'ImageView-1.2.0-win-x64'
+    $portable = Join-Path $stage "ImageView-$version-win-x64"
     New-Item -ItemType Directory -Force -Path $artifact,$release,$portable | Out-Null
     Write-Host '[1/4] Build and run core tests...'
     Invoke-DotNet -Arguments @('build','ImageView.sln','-c','Release','--nologo')
@@ -36,6 +39,8 @@ try {
     if (-not $notice) { throw 'Runtime third-party notices were not found in the NuGet runtime package.' }
     Copy-Item $notice (Join-Path $portable 'DOTNET-THIRD-PARTY-NOTICES.txt')
     Copy-Item (Join-Path $root 'docs/START_HERE.txt') (Join-Path $portable 'START_HERE.txt')
+    & (Join-Path $root 'scripts/verify-shell-startup.ps1') -ExecutablePath (Join-Path $portable 'ImageView.exe')
+    if (-not $?) { throw 'Shell startup navigation verification failed.' }
     if ($VerifyUI) {
         Write-Host '[3/4] Verify the packaged app with actual GUI interactions (keep desktop unlocked)...'
         $uiOutput = Join-Path $artifact ('packaged-ui-' + [guid]::NewGuid().ToString('N'))
@@ -45,7 +50,7 @@ try {
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path ($uiOutput + '-viewing') 'result.json'))) { throw "Viewing responsiveness verification failed. See $uiOutput-viewing" }
     } else { Write-Host '[3/4] GUI verification skipped. Use scripts/package.ps1 -VerifyUI to enable.' }
     Write-Host '[4/4] Create portable folder, ZIP and SHA256...'
-    $destination = Join-Path $release 'ImageView-1.2.0-win-x64'
+    $destination = Join-Path $release "ImageView-$version-win-x64"
     # Copy known deliverables individually; do not rename directories which may be open in an editor.
     # Keep the previous executable as a timestamped backup, and preserve unrelated files.
     if (Test-Path (Join-Path $destination 'ImageView.exe')) {
@@ -54,12 +59,12 @@ try {
     }
     New-Item -ItemType Directory -Force -Path $destination | Out-Null
     Get-ChildItem $portable -File | ForEach-Object { Copy-Item $_.FullName (Join-Path $destination $_.Name) -Force }
-    $zip = Join-Path $release 'ImageView-1.2.0-win-x64.zip'
+    $zip = Join-Path $release "ImageView-$version-win-x64.zip"
     if (Test-Path $zip) { Copy-Item $zip (Join-Path $artifact ('previous-package-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.zip')) }
     Compress-Archive -LiteralPath $destination -DestinationPath $zip -CompressionLevel Optimal -Force
     $exeHash = Get-FileHash (Join-Path $destination 'ImageView.exe') -Algorithm SHA256
     $zipHash = Get-FileHash $zip -Algorithm SHA256
-    @("$($exeHash.Hash)  ImageView-1.2.0-win-x64/ImageView.exe", "$($zipHash.Hash)  ImageView-1.2.0-win-x64.zip") | Set-Content (Join-Path $release 'SHA256SUMS.txt') -Encoding ASCII
+    @("$($exeHash.Hash)  ImageView-$version-win-x64/ImageView.exe", "$($zipHash.Hash)  ImageView-$version-win-x64.zip") | Set-Content (Join-Path $release 'SHA256SUMS.txt') -Encoding ASCII
     Write-Host "Done: $zip" -ForegroundColor Green
     Write-Host 'The portable executable includes .NET. No runtime installation is needed on the destination PC.'
 } catch {

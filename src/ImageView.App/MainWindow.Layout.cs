@@ -121,6 +121,18 @@ public partial class MainWindow
         }
         catch (Exception ex) { if (generation == analysisGeneration) Error(ex); }
     }
+    private void CheckAssociationPath()
+    {
+        try
+        {
+            var executable = Environment.ProcessPath;
+            var stale = executable == null ? null : WindowsIntegration.FindStaleOpenCommand(executable);
+            AssociationNotice.Visibility = stale == null ? Visibility.Collapsed : Visibility.Visible;
+            AssociationNotice.ToolTip = stale == null ? null : "系统当前命令：" + stale + "\n当前版本：" + executable;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or System.IO.IOException) { Status("无法检查默认打开路径：" + ex.Message); }
+    }
+    private void DismissAssociation_Click(object sender, RoutedEventArgs e) => AssociationNotice.Visibility = Visibility.Collapsed;
     private void DefaultApp_Click(object sender, RoutedEventArgs e)
     {
         string? executable = Environment.ProcessPath;
@@ -128,7 +140,7 @@ public partial class MainWindow
         if (MessageBox.Show(this,
             "将 ImageView 注册到当前用户的「打开方式」候选列表，然后打开 Windows 默认应用设置。\n\n请在系统设置中搜索 ImageView 并选择图片格式；Windows 10 也可点击「照片查看器」选择 ImageView，或右键图片 → 打开方式 → 选择其他应用 → 始终使用。\n\n不会自动替换现有默认程序，也不需要管理员权限。请先把便携程序放在长期保留的位置，移动后需重新注册。是否继续？\n\n当前程序：" + executable,
             "设为默认看图程序", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        try { WindowsIntegration.RegisterCurrentUser(executable); WindowsIntegration.OpenDefaultAppsSettings(); Status("已注册候选应用，请在 Windows 设置中完成默认程序选择。"); }
+        try { WindowsIntegration.RegisterCurrentUser(executable); CheckAssociationPath(); WindowsIntegration.OpenDefaultAppsSettings(); Status("已注册候选应用，请在 Windows 设置中完成默认程序选择。"); }
         catch (Exception ex) { Error(ex); }
     }
     private void UnregisterApp_Click(object sender, RoutedEventArgs e)

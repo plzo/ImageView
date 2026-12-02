@@ -40,6 +40,7 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => WindowTheme.Apply(this);
         InitializeComponent();
         ready = true;
+        Loaded += (_, _) => CheckAssociationPath();
         UpdatePanelLayout();
         adjustmentTimer.Tick += async (_, _) => { adjustmentTimer.Stop(); await PreviewAdjustmentAsync(); };
         slideTimer.Tick += (_, _) => { if (!busy) Navigate(1); };
@@ -107,7 +108,11 @@ public partial class MainWindow : Window
             if (AdvancedEnabled) await EnsureVisibleAnalysisAsync();
             Status($"已打开 {documents.Count} 张图片" + (errors.Count > 0 ? $"；{errors.Count} 个文件读取失败" : " · 滚轮缩放，中键平移"));
         }
-        finally { busy = false; IsEnabled = true; }
+        finally
+        {
+            busy = false; IsEnabled = true;
+            if (CurrentCanvas is { } canvas) { canvas.Focus(); Keyboard.Focus(canvas); }
+        }
         if (errors.Count > 0) MessageBox.Show(this, string.Join("\n", errors.Take(12)), "部分图像未打开", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
     private void Open_Click(object sender, RoutedEventArgs e)
@@ -184,7 +189,11 @@ public partial class MainWindow : Window
         if (CompareToggle.IsChecked == true && !compareSelection.Contains(doc)) CompareToggle.IsChecked = false;
         RefreshLibrary(); BuildViewports();
         await Task.WhenAll(canvases.Values.Select(c => c.DisplayTask));
-        if (generation == selectionGeneration && AdvancedEnabled) await EnsureVisibleAnalysisAsync();
+        if (generation == selectionGeneration)
+        {
+            if (CurrentCanvas is { } canvas) { canvas.Focus(); Keyboard.Focus(canvas); }
+            if (AdvancedEnabled) await EnsureVisibleAnalysisAsync();
+        }
     }
     private void BuildViewports()
     {
@@ -614,5 +623,5 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
     private void Help_Click(object sender, RoutedEventArgs e) => Dialogs.Help(this);
-    private void About_Click(object sender, RoutedEventArgs e) => MessageBox.Show(this, "ImageView 1.2.0\nWindows 图片查看与像素分析\n\n支持高精度原始像素、灰度剖面、编辑标注与同步对比。\n无网络服务、无账号要求，所有处理均在本地完成。\n\n显示映射至 8 位；分析与支持的保存格式保留原始精度。", "关于 ImageView");
+    private void About_Click(object sender, RoutedEventArgs e) => MessageBox.Show(this, "ImageView 1.2.1\nWindows 图片查看与像素分析\n\n支持高精度原始像素、灰度剖面、编辑标注与同步对比。\n无网络服务、无账号要求，所有处理均在本地完成。\n\n显示映射至 8 位；分析与支持的保存格式保留原始精度。", "关于 ImageView");
 }

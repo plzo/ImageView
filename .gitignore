@@ -2,5 +2,6 @@
 **/obj/
 .agent-artifacts/
 release/
+local-only/
 .vs/
 *.user

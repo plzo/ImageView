@@ -65,6 +65,9 @@
     </StackPanel>
    </DockPanel>
   </Border>
+  <Border x:Name="AssociationNotice" DockPanel.Dock="Top" Visibility="Collapsed" Background="#303030" Padding="12,4">
+   <DockPanel><Button DockPanel.Dock="Right" Content="更新打开方式…" Click="DefaultApp_Click"/><Button DockPanel.Dock="Right" Content="×" Click="DismissAssociation_Click"/><TextBlock x:Name="AssociationNoticeText" Text="检测到 Windows 打开方式仍指向旧版 ImageView，双击图片可能启动旧版。" VerticalAlignment="Center" TextWrapping="Wrap"/></DockPanel>
+  </Border>
   <Border x:Name="InformationBar" Visibility="Collapsed" DockPanel.Dock="Bottom" Background="#202020" BorderBrush="#333333" BorderThickness="0,1,0,0" Padding="12,3">
    <DockPanel><Button DockPanel.Dock="Right" Content="×" Click="InfoToggle_Click" Padding="5,0" ToolTip="收起信息栏"/><TextBlock DockPanel.Dock="Right" x:Name="ImageInfo" Foreground="{StaticResource Muted}" Margin="10,0" VerticalAlignment="Center"/><TextBlock x:Name="StatusText" Text="就绪 · 拖入图片，或点击「打开图片」" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></DockPanel>
   </Border>

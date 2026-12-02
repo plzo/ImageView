@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>ImageView</AssemblyName>
     <RootNamespace>ImageView.App</RootNamespace>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\ImageView.ico</ApplicationIcon>
   </PropertyGroup>

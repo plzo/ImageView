@@ -29,7 +29,7 @@ try {
     [xml]$project = Get-Content -LiteralPath (Join-Path $root 'src/ImageView.App/ImageView.App.csproj')
     $version = [string]$project.Project.PropertyGroup.Version
     if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'The application version must be x.y.z.' }
-    if (-not $PortableDirectory) { $PortableDirectory = Join-Path $root "release/ImageView-$version-win-x64" }
+    if (-not $PortableDirectory) { $PortableDirectory = Join-Path $root "local-only/release/ImageView-$version-win-x64" }
     $PortableDirectory = (Resolve-Path -LiteralPath $PortableDirectory).Path
     $names = @('ImageView.exe','USER_GUIDE.zh-CN.md','START_HERE.txt','THIRD-PARTY-NOTICES.txt','DOTNET-THIRD-PARTY-NOTICES.txt')
     foreach ($name in $names) { if (-not (Test-Path -LiteralPath (Join-Path $PortableDirectory $name) -PathType Leaf)) { throw "Missing portable deliverable: $name . Build the portable edition first." } }
@@ -110,7 +110,7 @@ try {
     foreach ($name in $names) { Assert-Hash (Join-Path $PortableDirectory $name) $before[$name] }
     if ($zipBefore) { Assert-Hash $portableZip $zipBefore }
     Write-Host '[4/4] Publish the installer separately; leave the portable ZIP unchanged...'
-    $release = Join-Path $root 'release/installer'
+    $release = Join-Path $root 'local-only/release/installer'
     New-Item -ItemType Directory -Force -Path $release | Out-Null
     $destination = Join-Path $release $setupName
     if (Test-Path $destination) { Copy-Item -LiteralPath $destination -Destination (Join-Path $stage ('previous-' + $setupName)) }

@@ -1,14 +1,15 @@
 # ImageView 项目协作说明
 
 ## 项目与边界
-- 项目根目录为本文件所在目录；初始目录为空，非 Git 仓库。
+- 项目根目录为本文件所在目录；现为 Git 仓库，操作前先读取适用指引再检查状态。
 - 交付目标：Windows x64 原生桌面图片查看与分析工具，便携发布、目标电脑无需安装运行环境，提供一键打包脚本。
 - 使用 C# / WPF；当前开发机已确认 Windows 10、.NET SDK 9.0.308。业务实现尽量使用系统及 .NET 库，避免引入非必要依赖。
 - 16 位图像必须保留原始采样精度；显示映射与原始像素/剖面数据分离。保存格式不支持原始精度时必须明确提示，不得静默降为 8 位。
 
 ## 协作与产物
 - 中文界面与中文使用说明；错误必须可见，不得把未验证事项写成通过。
-- 临时测试数据、截图与实验文件统一放在 `.agent-artifacts/`，正式测试放在 `tests/`，正式发布放在 `release/`。
+- 临时测试数据、截图与实验文件统一放在根`.agent-artifacts/`（明确例外，不放local-only）；正式测试放在`tests/`。构建产物由`Directory.Build.props`集中到`local-only/build/`，新发布输出`local-only/release/`。旧`release/`可能被Windows关联引用，不擅自移动/删除；新包不覆盖旧包。
+- README和docs面向使用者，保持简洁；开发维护细节放本文件，临时执行记录放忽略目录。
 - 不自动提交、推送或更改全局配置。更新本文件前重新读取，保留其他会话修改。
 - 无外部 NuGet 业务依赖；图像编解码依赖 Windows WIC。目标 `net9.0-windows`，当前分发仅 Windows x64。
 
@@ -33,15 +34,17 @@
 - `dotnet run --project src/ImageView.App` 启动；`ImageView.exe --smoke-test --output <目录>` 执行真实 WPF 窗口、原生鼠标及按钮自动化测试，需要解锁的交互桌面，会移动鼠标。远程/锁屏导致原生输入不可用时可回退相同生产手势处理器，结果必须标记 `nativeMouseDrags=false`，不可把回退通过写成原生鼠标通过。
 - `--viewing-test --output <目录>` 验证12张4096×3072 JPEG按需显示、缓存、连续切图与UI脉冲，产物位于指定临时目录；性能观测不等于无卡顿承诺。
 - `dotnet run --project tests/ImageView.Integration.Tests -c Release` 默认不写注册表，仅校验路径/扩展名；带 `--allow-registry-writes` 的隔离HKCU测试需明确授权，不因功能开发自动运行。
+- Windows默认打开问题应先只读核对实际ProgId/命令及EXE版本，不把源码支持等同于系统启动新版。升级不会自动更新旧EXE关联；`FindStaleOpenCommand`只读提示旧路径，经明确确认的`--register-open-with`或UI注册入口可更新ImageView自己的候选项，不能修改UserChoice。启动参数在`StartupImages`中解析，等窗口Loaded后走统一打开流程；重建画布后必须恢复键盘焦点，避免方向键路由到已分离画布。
+- `scripts/verify-shell-startup.ps1 -ExecutablePath <EXE>`启动独立进程，从无关工作目录传入带空格/中文路径，并验证自然排序、左右键连续导航，默认便携打包会执行。`--verify-shell-startup`通过普通启动分支打开图片，结果路径由`IMAGEVIEW_STARTUP_TEST_OUTPUT`提供；不写默认关联。
 - 根 `一键打包.bat` 调用 `powershell -NoProfile -File scripts/package.ps1`；脚本编译、核心测试、自包含单文件发布、打包和 SHA256。首次发布需下载微软 NuGet 运行时包。
 - `scripts/package.ps1 -VerifyUI` 可追加发布 EXE 窗口验证。旧发布先备份到 `.agent-artifacts` 再更新交付文件；不要重命名可能正被编辑器占用的发布目录。
 - Windows PowerShell 5.1 对无 BOM UTF-8 脚本的非 ASCII 字符不可靠，打包脚本保持 ASCII 字面量，中文说明文件按原字节复制。
 - 使用程序无需安装 .NET；构建电脑需要 SDK。自包含 EXE 首次运行解压到用户临时目录。未签名，可能有 SmartScreen 提示。
 
 ## 安装版与便携版并存
-- 用户要求当前1.2.0便携版原样保留；新增安装版不得重编译、覆盖或混入用户图片/日志。`scripts/package-installer.ps1`读取与项目版本一致的既有便携目录，只复制固定交付清单，前后校验这些文件及ZIP哈希，输出到`release/installer/`。
+- 用户要求当前1.2.0便携版原样保留；新增安装版不得重编译、覆盖或混入用户图片/日志。`scripts/package-installer.ps1`读取与项目版本一致的既有便携目录，只复制固定交付清单，前后校验这些文件及ZIP哈希，输出到`local-only/release/installer/`。
 - 独立入口为根`一键打包安装版.bat`；原`一键打包.bat`继续生成便携版，二者职责不可混淆。
-- `installer/ImageView.iss`使用Inno Setup，固定AppId `{62320920-1AF3-45F0-B5C8-713D0D1C95EB}`供重装/后续升级识别。默认当前用户`%LOCALAPPDATA%\Programs\ImageView`、`PrivilegesRequired=lowest`，创建可取消的默认桌面快捷方式、开始菜单与卸载入口，不自动注册默认图像关联，不强退运行中的应用。
+- `installer/ImageView.iss`使用Inno Setup，固定AppId `{62320920-1AF3-45F0-B5C8-713D0D1C95EB}`供重装/后续升级识别。默认路径`D:\software\ImageView`，无D盘/无写权限时用户可在向导改选目录；已有安装可能沿用原目录。`PrivilegesRequired=lowest`，创建可取消的默认桌面快捷方式、开始菜单与卸载入口，不自动注册默认图像关联，不强退运行中的应用。
 - 安装目录必须为专用位置；存在ImageView.exe却没有本安装器`.imageview-install-id`标记时拒绝覆盖，保护便携版。卸载仅依Inno日志清理安装文件和快捷方式，不使用递归清空目录，保留用户自行存入文件。
 - `package-installer.ps1`自动下载固定Tools.InnoSetup 6.7.3包及固定提交的中文语言资源，校验SHA256与上游编译器签名。下载/解压各用新的临时目录，脚本从项目根运行，不向系统安装编译工具；全部临时内容在`.agent-artifacts`。
 - `-VerifyInstaller`编译隔离配置：安装路径和快捷方式重定向到项目临时目录，`CreateUninstallRegKey=no`；`scripts/verify-installer.ps1`检查安装、字节一致、快捷方式、重装、启动、卸载、用户文件保留及拒绝覆盖便携目录。不要把隔离通过说成真实系统安装/卸载注册已验收；真实安装需用户明确授权。

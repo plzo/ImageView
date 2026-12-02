@@ -18,6 +18,7 @@ internal static class Program
             return 2;
         }
         Run("Supported extensions are exact and read-only", Extensions);
+        Run("Old executable registrations are detected without registry access", StaleCommands);
         Run("Executable path validation without registry access", PathValidation);
         if (args.Length == 1)
         {
@@ -46,6 +47,14 @@ internal static class Program
         Throws<NotSupportedException>(() => mutableView[0] = ".other");
     }
 
+    private static void StaleCommands()
+    {
+        var exe = ExecutablePath();
+        Check(!WindowsIntegration.IsDifferentExecutable($"\"{exe}\" \"%1\"", exe), "Current executable was marked stale.");
+        Check(!WindowsIntegration.IsDifferentExecutable($"\"{exe.ToUpperInvariant()}\" \"%1\"", exe), "Path comparison should ignore case.");
+        Check(WindowsIntegration.IsDifferentExecutable("\"D:\\old version\\ImageView.exe\" \"%1\"", exe), "Old executable was not detected.");
+        Check(WindowsIntegration.IsDifferentExecutable("\"broken", exe), "Malformed command should be flagged.");
+    }
     private static void PathValidation()
     {
         string executablePath = ExecutablePath();

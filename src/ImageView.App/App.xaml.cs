@@ -10,6 +10,12 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandled;
+        if (e.Args.SequenceEqual(new[] { "--register-open-with" }))
+        {
+            try { WindowsIntegration.RegisterCurrentUser(Environment.ProcessPath!); Shutdown(0); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "更新打开方式失败"); Shutdown(1); }
+            return;
+        }
         var window = new MainWindow();
         MainWindow = window;
         window.Show();
@@ -32,7 +38,28 @@ public partial class App : Application
                 }
             }, DispatcherPriority.ApplicationIdle);
         }
-        else if (e.Args.Length > 0) window.OpenPaths(e.Args.Where(File.Exists));
+        else if (e.Args.Length > 0)
+        {
+            var images = StartupImages.Resolve(e.Args);
+            window.Dispatcher.BeginInvoke(async () =>
+            {
+                try
+                {
+                    await window.OpenFilesAsync(images);
+                    if (e.Args.Contains("--verify-shell-startup"))
+                    {
+                        await ShellStartupTest.Verify(window, images);
+                        Shutdown(0);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    if (!e.Args.Contains("--verify-shell-startup")) throw;
+                    ShellStartupTest.Fail(ex);
+                    Shutdown(1);
+                }
+            }, DispatcherPriority.Loaded);
+        }
     }
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)

@@ -24,7 +24,7 @@ AppVerName=ImageView {#AppVersion}
 AppPublisher=ImageView
 AppCopyright=ImageView
 #ifndef ValidationRoot
-DefaultDirName={localappdata}\Programs\ImageView
+DefaultDirName=D:\software\ImageView
 UsePreviousAppDir=yes
 OutputBaseFilename=ImageView-{#AppVersion}-win-x64-Setup
 #else
